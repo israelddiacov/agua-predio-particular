@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rateio da Conta de Água — Prédio (6 Unidades)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js para gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Cabeçalho Principal -->
+  <header class="main-header no-print">
+    <div class="header-container">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i class="fa-solid fa-droplet"></i>
+        </div>
+        <div>
+          <h1>Rateio da Conta de Água — Prédio</h1>
+          <p class="subtitle">Sanepar Curitiba &bull; 1 Hidrômetro Unificado (6 Unidades)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="sync-status-badge" class="sync-badge sync-local tooltip-box" data-tooltip="Indica se as configurações estão salvas apenas neste navegador ou sincronizadas com a Planilha Google">
+          <i class="fa-solid fa-hard-drive"></i> <span>Modo Local</span>
+        </span>
+        <button id="btn-sync-now" class="btn-secondary tooltip-btn" style="display: none;" data-tooltip="Buscar configurações e histórico mais recentes da Planilha Google">
+          <i class="fa-solid fa-rotate"></i> Sincronizar
+        </button>
+        <button id="btn-explica" class="btn-secondary tooltip-btn" data-tooltip="Entenda o cálculo ponderado, os pesos do prédio e as faixas da Sanepar Curitiba">
+          <i class="fa-solid fa-circle-question"></i> Como Funciona?
+        </button>
+        <button id="btn-config" class="btn-primary tooltip-btn" data-tooltip="Conectar Planilha Google, ajustar taxa mínima e editar apartamentos">
+          <i class="fa-solid fa-gear"></i> Configurações
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cabeçalho para Impressão / PDF -->
+  <div class="print-header only-print">
+    <div class="print-header-top">
+      <div>
+        <h2>Demonstrativo de Rateio da Conta de Água</h2>
+        <p>Prédio Residencial e Comercial (6 Unidades) &bull; Sanepar Curitiba</p>
+      </div>
+      <div class="print-meta" id="print-meta-info">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <!-- Formulário de Dados da Fatura -->
+    <section class="card form-card no-print">
+      <div class="card-header">
+        <div class="flex-between">
+          <h2><i class="fa-solid fa-receipt"></i> Dados da Fatura Sanepar</h2>
+          <span class="badge badge-info">1 Relógio Unificado (6 Economias)</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="input-mes">
+            <i class="fa-regular fa-calendar"></i> Mês / Ano de Referência
+          </label>
+          <input type="text" id="input-mes" placeholder="Ex: 10/2026" class="tooltip-input" data-tooltip="Informe o mês e ano de referência da fatura da Sanepar" />
+        </div>
+
+        <div class="form-group">
+          <label for="input-valor">
+            <i class="fa-solid fa-brazilian-real-sign"></i> Valor Total da Conta (R$) *
+          </label>
+          <input type="number" id="input-valor" placeholder="Ex: 661,82" step="0.01" min="0" required class="tooltip-input" data-tooltip="Digite o valor total a pagar na conta da Sanepar" />
+        </div>
+
+        <div class="form-group">
+          <label for="input-volume">
+            <i class="fa-solid fa-chart-line"></i> Consumo Faturado (m³) <small class="text-muted">(opcional)</small>
+          </label>
+          <input type="number" id="input-volume" placeholder="Ex: 46" step="1" min="0" class="tooltip-input" data-tooltip="Informe o consumo total em m³ da fatura para estimar o uso por unidade e verificar a faixa tarifária" />
+        </div>
+
+        <div class="form-group">
+          <label for="input-vencimento">
+            <i class="fa-regular fa-clock"></i> Data de Vencimento <small class="text-muted">(opcional)</small>
+          </label>
+          <input type="date" id="input-vencimento" class="tooltip-input" data-tooltip="Data de vencimento da fatura para constar no relatório e no WhatsApp" />
+        </div>
+      </div>
+
+      <!-- Painel Sanepar Curitiba -->
+      <div class="sanepar-bar" id="sanepar-bar">
+        <div class="sanepar-split tooltip-box" data-tooltip="Em Curitiba, a Sanepar cobra 85% de esgoto sobre o valor da água tratada">
+          <span><i class="fa-solid fa-faucet-drip"></i> Água (54,05%): <strong id="sanepar-valor-agua">R$ 0,00</strong></span>
+          <span class="sanepar-sep">&bull;</span>
+          <span><i class="fa-solid fa-water"></i> Esgoto 85% (45,95%): <strong id="sanepar-valor-esgoto">R$ 0,00</strong></span>
+        </div>
+        <div class="sanepar-faixa">
+          <span class="badge faixa-economica tooltip-box" id="badge-faixa-sanepar" data-tooltip="Média de consumo por unidade (m³ ÷ 6) comparada às faixas residenciais da Sanepar Curitiba">
+            Faixa Econômica
+          </span>
+        </div>
+      </div>
+
+      <!-- Rodapé do Formulário -->
+      <div class="form-footer">
+        <div class="taxa-status tooltip-box" data-tooltip="Parcela da conta dividida igualmente entre as unidades (por porcentagem % ou valor fixo em R$)">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Parcela Fixa / Taxa Mínima: <strong id="lbl-taxa-comum">0% (Desativada)</strong></span>
+          <button type="button" class="btn-link tooltip-btn" id="btn-alterar-taxa" data-tooltip="Alterar o modo (% ou R$) e o valor da parcela fixa nas configurações">Alterar</button>
+        </div>
+        <div class="form-footer-btns">
+          <button type="button" id="btn-salvar-historico" class="btn-outline tooltip-btn" data-tooltip="Grava os valores desta fatura no Histórico (na Planilha Google, se conectada, ou localmente)">
+            <i class="fa-solid fa-bookmark"></i> Salvar no Histórico
+          </button>
+          <button type="button" id="btn-calcular" class="btn-success tooltip-btn" data-tooltip="Recalcular a divisão de todas as unidades instantaneamente">
+            <i class="fa-solid fa-calculator"></i> Atualizar Rateio
+          </button>
+        </div>
+      </div>
+
+      <div class="alerta-taxa-teto" id="alerta-taxa-teto" style="display: none;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="txt-alerta-taxa-teto">A parcela fixa configurada é maior que o valor da fatura atual; todo o valor da fatura foi dividido igualmente.</span>
+      </div>
+    </section>
+
+    <!-- Cards de Resumo Geral -->
+    <section class="stats-grid">
+      <div class="stat-card tooltip-box" data-tooltip="Valor total bruto da fatura que está sendo rateado">
+        <div class="stat-icon icon-blue">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+        </div>
+        <div class="stat-data">
+          <span class="stat-label">Valor da Fatura</span>
+          <span class="stat-value" id="resumo-total">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="stat-card tooltip-box" data-tooltip="Soma dos pontos de consumo de todos os apartamentos cadastrados">
+        <div class="stat-icon icon-cyan">
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="stat-data">
+          <span class="stat-label">Soma dos Pesos</span>
+          <span class="stat-value" id="resumo-pesos">17,5 pts</span>
+        </div>
+      </div>
+
+      <div class="stat-card tooltip-box" data-tooltip="Valor em reais correspondente a cada 1,0 ponto de consumo">
+        <div class="stat-icon icon-green">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+        <div class="stat-data">
+          <span class="stat-label">Custo por Ponto</span>
+          <span class="stat-value" id="resumo-custo-ponto">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="stat-card tooltip-box" data-tooltip="Valor fixo igualitário cobrado de cada apartamento (se a parcela fixa estiver ativa)">
+        <div class="stat-icon icon-purple">
+          <i class="fa-solid fa-building-user"></i>
+        </div>
+        <div class="stat-data">
+          <span class="stat-label">Parcela Fixa / Unidade</span>
+          <span class="stat-value" id="resumo-comum-ap">R$ 0,00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabela de Resultados por Apartamento -->
+    <section class="card table-card">
+      <div class="card-header flex-between">
+        <div>
+          <h2><i class="fa-solid fa-list-check"></i> Divisão por Apartamento</h2>
+          <p class="card-subtitle">Cálculo proporcional baseado nos pesos de ocupação/atividade e na parcela fixa</p>
+        </div>
+        <div class="card-actions no-print">
+          <button id="btn-copiar-whatsapp" class="btn-action btn-whatsapp tooltip-btn" data-tooltip="Gera e copia uma mensagem formatada com o demonstrativo completo para o WhatsApp">
+            <i class="fa-brands fa-whatsapp"></i> Copiar p/ WhatsApp
+          </button>
+          <button id="btn-imprimir" class="btn-action btn-outline tooltip-btn" data-tooltip="Gera demonstrativo formal em folha A4 limpa para imprimir ou salvar em PDF">
+            <i class="fa-solid fa-print"></i> Imprimir / PDF
+          </button>
+          <button id="btn-compartilhar-link" class="btn-action btn-outline tooltip-btn" data-tooltip="Copia o link com os dados desta fatura (e da planilha, se conectada) para abrir em outro aparelho">
+            <i class="fa-solid fa-share-nodes"></i> Compartilhar Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela Desktop -->
+      <div class="table-responsive">
+        <table class="data-table" id="tabela-rateio">
+          <thead>
+            <tr>
+              <th class="tooltip-th" data-tooltip="Identificação do apartamento">Unidade</th>
+              <th class="tooltip-th" data-tooltip="Andar no prédio">Andar</th>
+              <th class="tooltip-th" data-tooltip="Perfil residencial ou comercial e ocupação">Perfil / Atividade</th>
+              <th class="text-center tooltip-th" data-tooltip="Peso proporcional de consumo">Peso (Pontos)</th>
+              <th class="text-right tooltip-th" data-tooltip="Parcela fixa igualitária (se ativada)">Parcela Fixa</th>
+              <th class="text-right tooltip-th" data-tooltip="Parcela variável proporcional ao peso">Consumo</th>
+              <th class="text-right tooltip-th" data-tooltip="Valor final exato a pagar">Total a Pagar</th>
+              <th class="text-center tooltip-th" data-tooltip="Participação percentual na fatura">% da Conta</th>
+              <th class="text-center tooltip-th" data-tooltip="Volume estimado em m³ proporcional ao peso">Consumo Est.</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo">
+            <!-- Linhas geradas via JavaScript -->
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-total">
+              <td colspan="3"><strong>TOTAL CONFERIDO</strong></td>
+              <td class="text-center" id="tfoot-peso-total"><strong>17,5 pts</strong></td>
+              <td class="text-right" id="tfoot-comum-total"><strong>R$ 0,00</strong></td>
+              <td class="text-right" id="tfoot-consumo-total"><strong>R$ 0,00</strong></td>
+              <td class="text-right" id="tfoot-geral-total"><strong>R$ 0,00</strong></td>
+              <td class="text-center"><strong>100%</strong></td>
+              <td class="text-center" id="tfoot-volume-total"><strong>-</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Cards Mobile -->
+      <div class="mobile-cards-container" id="mobile-cards">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <div class="analytics-grid no-print">
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-chart-pie"></i> Participação na Fatura (%)</h3>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-pizza"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-chart-column"></i> Valor a Pagar por Unidade (R$)</h3>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-barras"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico de Contas Salvas -->
+    <section class="card no-print" id="card-historico">
+      <div class="card-header flex-between">
+        <div>
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> Histórico de Faturas Salvas</h2>
+          <p class="card-subtitle" id="historico-subtitulo">Registros mensais salvos para conferência futura</p>
+        </div>
+        <button type="button" id="btn-recarregar-historico" class="btn-action btn-outline tooltip-btn" style="display: none;" data-tooltip="Atualizar a lista de faturas diretamente da Planilha Google">
+          <i class="fa-solid fa-rotate"></i> Atualizar da Planilha
+        </button>
+      </div>
+
+      <div id="historico-vazio" class="historico-vazio">
+        <i class="fa-regular fa-folder-open"></i>
+        <p>Nenhuma fatura salva no histórico ainda. Preencha os dados acima e clique em <strong>Salvar no Histórico</strong>.</p>
+      </div>
+
+      <div class="table-responsive" id="historico-tabela-wrap" style="display: none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Referência</th>
+              <th>Vencimento</th>
+              <th class="text-right">Total (R$)</th>
+              <th class="text-center">Consumo</th>
+              <th class="text-right">Fixo Total</th>
+              <th class="text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="historico-corpo">
+            <!-- Preenchido via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="main-footer no-print">
+    <div class="footer-container">
+      <p>Calculadora de Rateio de Água do Prédio &copy; 2026 &bull; Sanepar Curitiba (6 Unidades)</p>
+      <p class="text-muted"><small>Persistência em nuvem opcional via Planilha Google (Google Apps Script) + conferência exata de centavos.</small></p>
+    </div>
+  </footer>
+
+  <!-- MODAL: Configurações -->
+  <div class="modal-backdrop" id="modal-config">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-sliders"></i> Configurações do Prédio e Planilha</h3>
+        <button class="modal-close tooltip-btn" id="btn-close-config" data-tooltip="Fechar configurações">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Seção 1: Persistência no Google Sheets -->
+        <div class="config-section sync-section">
+          <h4>1. Persistência na Planilha Google (Google Drive)</h4>
+          <p class="config-desc">
+            Conecte sua Planilha Google via <strong>Apps Script</strong> para que qualquer alteração nos apartamentos, pesos, taxa mínima e histórico fique salva na nuvem e sincronizada em qualquer aparelho.
+          </p>
+
+          <div class="sync-inputs-grid">
+            <div class="form-group">
+              <label for="cfg-api-url">URL do App da Web (Google Apps Script)</label>
+              <input type="url" id="cfg-api-url" placeholder="https://script.google.com/macros/s/.../exec" class="tooltip-input" data-tooltip="Cole aqui a URL /exec gerada ao implantar o arquivo google-apps-script.gs na sua Planilha Google" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-api-pin">PIN de Administrador <small class="text-muted">(opcional)</small></label>
+              <input type="password" id="cfg-api-pin" placeholder="Somente se você definiu ADMIN_PIN no script" class="tooltip-input" data-tooltip="Senha opcional para gravar alterações na planilha. Deixe em branco se não definiu PIN no script" />
+            </div>
+          </div>
+
+          <div class="sync-actions-row">
+            <button type="button" class="btn-outline btn-action tooltip-btn" id="btn-testar-planilha" data-tooltip="Testa a conexão com a URL informada e carrega as configurações e o histórico da planilha">
+              <i class="fa-solid fa-plug"></i> Testar e Carregar da Planilha
+            </button>
+            <span id="cfg-sync-feedback" class="sync-feedback"></span>
+          </div>
+
+          <details class="sync-help-details">
+            <summary><i class="fa-solid fa-circle-info"></i> Como conectar sua Planilha Google em 4 passos</summary>
+            <ol>
+              <li>Crie uma nova Planilha no Google Drive e acesse <strong>Extensões → Apps Script</strong>.</li>
+              <li>Apague o código existente, cole o conteúdo do arquivo <code>google-apps-script.gs</code> deste projeto e salve.</li>
+              <li>Clique em <strong>Implantar → Nova implantação</strong>, escolha tipo <strong>App da Web</strong>, <em>Executar como: Eu</em> e <em>Quem pode acessar: Qualquer pessoa</em>.</li>
+              <li>Autorize, copie a URL gerada (termina em <code>/exec</code>), cole acima e clique em <strong>Salvar e Aplicar</strong>. As abas <code>Configuracoes</code> e <code>Historico</code> serão criadas automaticamente!</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- Seção 2: Parcela Fixa / Taxa Mínima -->
+        <div class="config-section">
+          <h4>2. Parcela Fixa / Taxa Mínima Sanepar</h4>
+          <p class="config-desc">
+            Define uma parcela da fatura que é dividida <strong>em partes rigorosamente iguais entre todas as unidades</strong> (como a cota mínima de disponibilidade da Sanepar). Você pode escolher definir por <strong>porcentagem (%)</strong> ou por <strong>valor fixo em reais (R$)</strong>.
+          </p>
+
+          <div class="taxa-modo-tabs" id="taxa-modo-selector">
+            <button type="button" class="taxa-modo-btn active tooltip-btn" data-modo="percentual" data-tooltip="Calcula a parcela fixa como uma porcentagem (%) do valor total da fatura">
+              <i class="fa-solid fa-percent"></i> % da Fatura
+            </button>
+            <button type="button" class="taxa-modo-btn tooltip-btn" data-modo="valor_total" data-tooltip="Define um valor fixo total em R$ a ser dividido igualmente entre as unidades">
+              <i class="fa-solid fa-brazilian-real-sign"></i> R$ Total Fixo
+            </button>
+            <button type="button" class="taxa-modo-btn tooltip-btn" data-modo="valor_unidade" data-tooltip="Define o valor fixo em R$ que cada apartamento paga igualmente (ex: R$ 101,91 da cota mínima Sanepar)">
+              <i class="fa-solid fa-house-chimney"></i> R$ por Unidade
+            </button>
+          </div>
+
+          <div id="box-cfg-percentual">
+            <div class="range-container">
+              <input type="range" id="cfg-taxa-comum" min="0" max="50" step="1" value="0" class="tooltip-input" data-tooltip="Arraste para ajustar a porcentagem da cota fixa (0% a 50%)" />
+              <div class="range-val">
+                <span id="cfg-taxa-comum-val">0</span>%
+              </div>
+            </div>
+            <small class="text-muted">Deixe em <strong>0%</strong> para ratear a conta inteira diretamente pelos pesos de consumo.</small>
+          </div>
+
+          <div id="box-cfg-valor" style="display: none;">
+            <div class="valor-fixo-container">
+              <label for="cfg-taxa-valor" id="lbl-cfg-valor-titulo">Valor Total da Parcela Fixa (R$)</label>
+              <div class="valor-fixo-row">
+                <div class="valor-fixo-input-wrap">
+                  <span class="input-prefix">R$</span>
+                  <input type="number" id="cfg-taxa-valor" min="0" step="0.01" value="0" placeholder="0,00" class="tooltip-input" data-tooltip="Digite o valor em reais para a taxa fixa. Deixe em 0 para desativar" />
+                </div>
+                <button type="button" id="btn-atalho-sanepar" class="btn-outline btn-action tooltip-btn" data-tooltip="Preenche R$ 101,91 por unidade (cota mínima de 5 m³ da Sanepar Curitiba: R$ 55,09 água + R$ 46,82 esgoto)">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> Usar mínimo Sanepar (R$ 101,91/ap)
+                </button>
+              </div>
+              <small class="taxa-preview-text" id="cfg-taxa-valor-preview">Equivale a R$ 0,00 por unidade.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 3: Apartamentos e Pesos -->
+        <div class="config-section">
+          <div class="flex-between" style="margin-bottom: 0.5rem;">
+            <div>
+              <h4>3. Apartamentos e Pesos do Prédio</h4>
+              <p class="config-desc" style="margin-bottom: 0;">
+                Altere ocupantes, atividades ou adicione/remova unidades conforme necessário:
+              </p>
+            </div>
+            <button type="button" class="btn-success btn-action tooltip-btn" id="btn-add-unidade" data-tooltip="Adicionar uma nova unidade à lista do prédio">
+              <i class="fa-solid fa-plus"></i> Adicionar Unidade
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th class="tooltip-th" data-tooltip="Nome do apartamento">Unidade</th>
+                  <th class="tooltip-th" data-tooltip="Andar no prédio">Andar</th>
+                  <th class="tooltip-th" data-tooltip="Residencial ou Comercial">Perfil</th>
+                  <th class="tooltip-th" data-tooltip="Número de moradores ou atividade">Ocupação / Atividade</th>
+                  <th class="text-center tooltip-th" data-tooltip="Peso proporcional de consumo">Peso (Pontos)</th>
+                  <th class="text-center tooltip-th" data-tooltip="Remover esta unidade">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="config-tabela-corpo">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-outline tooltip-btn" id="btn-reset-config" data-tooltip="Restaura os 6 apartamentos originais do prédio e zera a taxa fixa">
+          <i class="fa-solid fa-rotate-left"></i> Restaurar Padrão do Prédio
+        </button>
+        <button type="button" class="btn-primary tooltip-btn" id="btn-salvar-config" data-tooltip="Salva no navegador e envia para a Planilha Google (se conectada)">
+          <i class="fa-solid fa-check"></i> Salvar e Aplicar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Como Funciona o Cálculo -->
+  <div class="modal-backdrop" id="modal-explica">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-circle-question"></i> Como o Rateio é Calculado?</h3>
+        <button class="modal-close tooltip-btn" id="btn-close-explica" data-tooltip="Fechar janela">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="explica-content">
+          <h4>Critério para Prédio com 1 Hidrômetro Unificado (Residencial + Comercial)</h4>
+          <p>
+            Como o prédio possui <strong>apenas 1 relógio de água</strong> para 6 unidades (4 residenciais e 2 comerciais), cada apartamento recebe um peso proporcional ao seu perfil de consumo.
+          </p>
+
+          <div class="explica-cards">
+            <div class="explica-card">
+              <h5><i class="fa-solid fa-house-user"></i> Residências (1 Ponto/Adulto)</h5>
+              <p>
+                Ap 01 (1 adulto = 1,0), Ap 03 (3 adultos = 3,0), Ap 05 (4 adultos = 4,0) e Ap 06 (3 adultos = 3,0). Total residencial: 11,0 pontos.
+              </p>
+            </div>
+
+            <div class="explica-card">
+              <h5><i class="fa-solid fa-shop"></i> Comércios (Pesos Equivalentes)</h5>
+              <p>
+                Ap 02 (Salão de Cabeleireiro = 4,0) e Ap 04 (Dentista Protético = 2,5), refletindo lavatórios, uso técnico em bancada e fluxo diário.
+              </p>
+            </div>
+
+            <div class="explica-card">
+              <h5><i class="fa-solid fa-droplet"></i> Regra Sanepar Curitiba</h5>
+              <p>
+                Em Curitiba, o esgoto equivale a <strong>85% da água</strong>. A cota mínima é de 5 m³ por economia (R$ 101,91), e a faixa de 6 a 10 m³ custa R$ 3,15/m³.
+              </p>
+            </div>
+          </div>
+
+          <h4>Fórmula Matemática Aplicada</h4>
+          <div class="formula-box">
+            <p><strong>1. Parcela Fixa Mínima (se ativada):</strong> <code>(Valor Total × % Fixa) ÷ Unidades</code> <em>ou</em> <code>Valor Fixo (R$) ÷ Unidades</code></p>
+            <p><strong>2. Parcela Variável:</strong> <code>(Valor Total - Parcela Fixa Total) ÷ Soma de Todos os Pesos</code></p>
+            <p><strong>3. Total de Cada Apartamento:</strong> <code>Parcela Fixa + (Peso × Custo por Ponto)</code></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-ok-explica">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div class="toast" id="toast-msg">Mensagem</div>
+
+  <!-- Tooltip Flutuante -->
+  <div class="floating-tooltip" id="floating-tooltip">Dica</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
