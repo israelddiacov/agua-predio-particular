@@ -48,11 +48,10 @@ Para que suas alterações nas **Configurações** e o **Histórico de Contas** 
 ### Uso local no computador
 Basta abrir o arquivo `index.html` diretamente no navegador (Chrome, Edge, Firefox).
 
-### Publicar em um repositório privado/pessoal no GitHub Pages
-1. Crie um novo repositório no GitHub (ex: `agua-predio`).
-2. Conecte e envie os arquivos desta pasta:
-   ```bash
-   git remote add origin https://github.com/SEU_USUARIO/agua-predio.git
-   git push -u origin main
-   ```
-3. No GitHub, acesse **Settings → Pages**, selecione branch `main` e pasta `/ (root)`, e salve.
+### Acesso Online (GitHub Pages)
+- **Repositório:** [github.com/israelddiacov/agua-predio-particular](https://github.com/israelddiacov/agua-predio-particular)
+- **Site no GitHub Pages:** [israelddiacov.github.io/agua-predio-particular/](https://israelddiacov.github.io/agua-predio-particular/)
+
+Para ativar ou verificar a publicação:
+1. Acesse **Settings → Pages** no repositório acima.
+2. Em **Branch**, selecione `main` e pasta `/ (root)`, e clique em **Save**.
