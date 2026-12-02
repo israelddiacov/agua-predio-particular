@@ -5,7 +5,7 @@
 
 // Opcional: caso publique em repositório privado e queira fixar a URL da sua Planilha no código,
 // cole a URL /exec abaixo entre as aspas.
-const DEFAULT_SCRIPT_URL = '';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzv3QfsdIGcEvdx-uoXykoflwUM7DzKDVk9o_K5ugR6lgZKBvXRsI_mt1p5qkymrfLi/exec';
 
 const STORAGE_KEYS = {
   CONFIG: 'agua_predio_config_v1',
